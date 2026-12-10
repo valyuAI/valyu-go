@@ -190,11 +190,10 @@ type Monitor struct {
 	Query   string   `json:"query"`
 	Sources []string `json:"sources,omitempty"`
 	Active  bool     `json:"active"`
-	// PausedReason says why the system paused the monitor: MonitorPausedSpendCapReached when the
-	// key that created it reached its spend cap, MonitorPausedInsufficientCredits when the
-	// organisation's balance cannot pay, MonitorPausedSubscriptionRequired from 1 January 2027 when
-	// the organisation has no subscription plan. It is nil while active and when you paused it
-	// yourself (MonitorPause or PauseAt). Compare it as a string: the API may add reasons.
+	// PausedReason says why the system paused the monitor, for example
+	// MonitorPausedSubscriptionRequired from 1 January 2027 when the organisation has no
+	// subscription plan. It is nil while active and when you paused it yourself (MonitorPause or
+	// PauseAt). Compare it as a string: the API may add reasons.
 	PausedReason    *string  `json:"paused_reason"`
 	WebhookURL      *string  `json:"webhook_url"`
 	PauseAt         *string  `json:"pause_at,omitempty"`
@@ -213,9 +212,9 @@ type Monitor struct {
 	Raw json.RawMessage `json:"-"`
 }
 
-// Values of Monitor.PausedReason. MonitorCreate and MonitorResume return the same codes as a
-// *ProblemError: 402 for the first two when the key or organisation cannot pay today's charge,
-// and 403 for MonitorPausedSubscriptionRequired (from 1 January 2027) with Recovery["upgrade_url"].
+// Values of Monitor.PausedReason. From 1 January 2027, Monitor calls from an organisation without
+// a subscription plan return a 403 *ProblemError with code MonitorPausedSubscriptionRequired and
+// Recovery["upgrade_url"].
 const (
 	MonitorPausedSpendCapReached      = "spend_cap_reached"
 	MonitorPausedInsufficientCredits  = "insufficient_credits"

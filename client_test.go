@@ -436,20 +436,20 @@ func TestMonitorPausedReasonDecodes(t *testing.T) {
 	}
 }
 
-// Protects the actionable part of a problem response: a 402 when a key's spend cap
-// cannot pay must tell the caller what to do, not only that the cap was reached.
+// Protects the actionable part of a problem response: a rejected request must tell
+// the caller what to do, not only what was wrong.
 func TestProblemErrorMessageIncludesHint(t *testing.T) {
 	err := &ProblemError{
-		StatusCode: 402,
-		Code:       "spend_cap_reached",
-		Detail:     "This key's spend cap cannot pay today's monitor charge.",
-		Hint:       "Raise the key's spend cap, then resume the monitor.",
+		StatusCode: 422,
+		Code:       "email_recipient_not_member",
+		Detail:     "bob@example.com is not a member of your organisation.",
+		Hint:       "Use the account email of a member, or leave email_recipients unset.",
 	}
-	want := "valyu monitor: HTTP 402 (spend_cap_reached): This key's spend cap cannot pay today's monitor charge. Raise the key's spend cap, then resume the monitor."
+	want := "valyu monitor: HTTP 422 (email_recipient_not_member): bob@example.com is not a member of your organisation. Use the account email of a member, or leave email_recipients unset."
 	if err.Error() != want {
 		t.Fatalf("got %q, want %q", err.Error(), want)
 	}
-	err.Detail = "This key's spend cap cannot pay today's monitor charge"
+	err.Detail = "bob@example.com is not a member of your organisation"
 	if err.Error() != want {
 		t.Fatalf("detail without a full stop: got %q, want %q", err.Error(), want)
 	}
