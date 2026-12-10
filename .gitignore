@@ -1,0 +1,21 @@
+# Binaries and build output
+*.exe
+*.test
+*.out
+/bin/
+/dist/
+
+# Coverage
+coverage.*
+*.coverprofile
+
+# Environment and editor files
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+
+# Go workspace
+go.work
+go.work.sum
