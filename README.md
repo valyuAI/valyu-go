@@ -70,9 +70,9 @@ Monitors watch newly processed academic items (`arxiv`, `pubmed`, `biorxiv`, `me
 
 Each active monitor is charged per UTC day for the sources it watches: `arxiv` 40 credits, `pubmed` 20, the other six 5 each. Pin `Sources` to what you need; omitting it watches all 8 for 90 credits/day.
 
-Every API key can create and manage monitors, including a key with a spend cap. A monitor's charges count against the cap of the key that created it, so a capped key is the recommended way to bound what a monitor can spend.
+Creating a monitor, or turning research or JSON output on, needs an API key without a spend cap.
 
-When that key reaches its cap, or the organisation runs out of credits, the system pauses the monitor and sets `Monitor.PausedReason` to `valyu.MonitorPausedSpendCapReached` (`"spend_cap_reached"`) or `valyu.MonitorPausedInsufficientCredits` (`"insufficient_credits"`). It is `nil` while the monitor is active and when you paused it yourself. `MonitorCreate` and `MonitorResume` return a `*valyu.ProblemError` with `StatusCode` 402 and one of those codes when the key or organisation cannot pay today's charge: raise the key's spend cap (`spend_cap_reached`) or top up credits (`insufficient_credits`), then retry. From 1 January 2027, an organisation without a subscription plan has its monitors paused with `valyu.MonitorPausedSubscriptionRequired` (`"subscription_required"`), and every Monitor call, `MonitorCreate` and `MonitorResume` included, returns 403 `subscription_required`: subscribe at `Recovery["upgrade_url"]`, then retry.
+From 1 January 2027, an organisation without a subscription plan has its monitors paused with `Monitor.PausedReason` set to `valyu.MonitorPausedSubscriptionRequired` (`"subscription_required"`), and every Monitor call, `MonitorCreate` and `MonitorResume` included, returns 403 `subscription_required`: subscribe at `Recovery["upgrade_url"]`, then retry.
 
 `EmailRecipients` takes the account emails of members of your own organisation; any other address is rejected with 422 `email_recipient_not_member`. Leave it unset to email the monitor's owner.
 
@@ -189,7 +189,6 @@ Each delivery is a JSON body with a `type`:
 - `monitor.alert`: `{type, monitor_id, alert}`, where `alert` decodes into `valyu.MonitorAlert`.
 - `monitor.digest`: `{type, monitor_id, deepresearch_id, alerts}`; `deepresearch_id` is `null` when research is off.
 - `monitor.test`: `{type, monitor_id, sent_at}`, sent by `MonitorTestWebhook`.
-- `monitor.paused`: `{type, monitor_id, paused_reason, paused_at}`, sent once when the system pauses the monitor because the key's spend cap or the organisation's credits cannot pay, or, from 1 January 2027, the organisation has no subscription plan. `paused_reason` is `spend_cap_reached`, `insufficient_credits` or `subscription_required`.
 
 Deliveries are at least once: dedupe on the `webhook-id` header.
 
