@@ -27,7 +27,7 @@ const (
 	// DefaultBaseURL is the production Valyu API base URL.
 	DefaultBaseURL = "https://api.valyu.ai/v1"
 	// SDKVersion is reported in User-Agent and X-Valyu-SDK-Version headers.
-	SDKVersion = "0.1.0"
+	SDKVersion = "0.1.1"
 	// DefaultMaxRateLimitRetries is the default number of automatic retries on HTTP 429.
 	DefaultMaxRateLimitRetries = 2
 	// maxRetryAfterSeconds caps how long a single 429 retry sleeps.
