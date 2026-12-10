@@ -190,10 +190,11 @@ type Monitor struct {
 	Query   string   `json:"query"`
 	Sources []string `json:"sources,omitempty"`
 	Active  bool     `json:"active"`
-	// PausedReason says why the system paused the monitor, for example
-	// MonitorPausedSubscriptionRequired from 1 January 2027 when the organisation has no
-	// subscription plan. It is nil while active and when you paused it yourself (MonitorPause or
-	// PauseAt). Compare it as a string: the API may add reasons.
+	// PausedReason says why the system paused the monitor: MonitorPausedSpendCapReached when the
+	// key that created it reached its spend cap, MonitorPausedInsufficientCredits when the
+	// organisation's balance cannot pay, MonitorPausedSubscriptionRequired from 1 January 2027 when
+	// the organisation has no subscription plan. It is nil while active and when you paused it
+	// yourself (MonitorPause or PauseAt). Compare it as a string: the API may add reasons.
 	PausedReason    *string  `json:"paused_reason"`
 	WebhookURL      *string  `json:"webhook_url"`
 	PauseAt         *string  `json:"pause_at,omitempty"`
@@ -212,9 +213,9 @@ type Monitor struct {
 	Raw json.RawMessage `json:"-"`
 }
 
-// Values of Monitor.PausedReason. From 1 January 2027, Monitor calls from an organisation without
-// a subscription plan return a 403 *ProblemError with code MonitorPausedSubscriptionRequired and
-// Recovery["upgrade_url"].
+// Values of Monitor.PausedReason. MonitorCreate and MonitorResume return the same codes as a
+// *ProblemError: 402 for the first two when the key or organisation cannot pay today's charge,
+// and 403 for MonitorPausedSubscriptionRequired (from 1 January 2027) with Recovery["upgrade_url"].
 const (
 	MonitorPausedSpendCapReached      = "spend_cap_reached"
 	MonitorPausedInsufficientCredits  = "insufficient_credits"
@@ -382,7 +383,8 @@ type MonitorFeedbackListResponse struct {
 	HasMore  bool              `json:"has_more"`
 }
 
-// MonitorCreate creates a monitor (POST /v1/monitor).
+// MonitorCreate creates a monitor (POST /v1/monitor). Any API key can create one, including a key
+// with a spend cap: the monitor's charges count against the cap of the key that created it.
 func (c *Client) MonitorCreate(ctx context.Context, req *MonitorCreateRequest) (*Monitor, error) {
 	var resp Monitor
 	if err := c.doMonitorJSON(ctx, http.MethodPost, "/monitor", nil, req, &resp); err != nil {
@@ -433,7 +435,9 @@ func (c *Client) MonitorPause(ctx context.Context, monitorID string) (*Monitor, 
 	return c.MonitorUpdate(ctx, monitorID, &MonitorUpdateRequest{Active: &active})
 }
 
-// MonitorResume resumes a paused monitor (shorthand for MonitorUpdate with active=true).
+// MonitorResume resumes a paused monitor (shorthand for MonitorUpdate with active=true). It returns
+// a 402 *ProblemError with code MonitorPausedSpendCapReached or MonitorPausedInsufficientCredits
+// when the creating key's spend cap or the organisation's balance cannot pay today's charge.
 func (c *Client) MonitorResume(ctx context.Context, monitorID string) (*Monitor, error) {
 	active := true
 	return c.MonitorUpdate(ctx, monitorID, &MonitorUpdateRequest{Active: &active})
